@@ -1,5 +1,5 @@
 /* Keeps a copy of the game on the device so it opens with no internet. */
-const CACHE = 'light-up-v1';
+const CACHE = 'light-up-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
