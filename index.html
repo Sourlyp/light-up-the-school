@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Up the School</title>
+<meta name="theme-color" content="#04140b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Light Up">
+<meta name="claude:search" content="A narrated learning game for memorizing the SMART LIGHT lighting-energy pitch. A friendly lamp character named Lumi teaches each part, then you pass quizzes, build the hardware chain, recall key numbers, match features to benefits and face a timed judge. Each room you master lights a window of a night-time school building and fills an energy-saved meter. Also a pitch trainer, flashcard game and presentation rehearsal tool.">
+<style>
+:root{color-scheme:dark;--bg:#04140b;--panel:#0a2414;--panel2:#10331f;--line:#24503a;--ink:#eef6e9;--mute:#a9c3ad;--lamp:#ffd84a;--lampink:#1d1600;--green:#2deb00;--bad:#ff8a7a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",Roboto,-apple-system,"Helvetica Neue",Arial,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,"Segoe UI",Roboto,-apple-system,"Helvetica Neue",Arial,system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px max(4vw,16px);background:#031008;border-bottom:1px solid var(--line)}
+.hud h1{font-size:clamp(22px,3vw,32px);font-weight:800}
+.hud .sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.brand{flex:1 1 260px}
+.meterbox{flex:1 1 240px;max-width:420px}
+.meterbox .lbl{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.meterbox .lbl b{color:var(--lamp);font-size:16px}
+.meter{height:14px;border-radius:8px;background:#0e2a19;border:1px solid var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c99a10,var(--lamp));transition:width .8s ease}
+.voice{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.voice svg{width:20px;height:20px}
+.voice[aria-pressed=false]{color:var(--mute)}
+main{display:grid;gap:0;max-width:1400px;margin:0 auto}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.scene{position:sticky;top:0}}
+.scene{padding:16px max(2vw,16px)}
+.scene svg{display:block;width:100%;height:auto;max-height:62vh;border-radius:14px}
+.win{cursor:pointer}
+.win .pane{fill:#0a1710;transition:fill .6s}
+.win.on .pane{fill:url(#lit)}
+.win .glow{opacity:0;transition:opacity .8s}
+.win.on .glow{opacity:1}
+.win.locked{cursor:not-allowed}
+.win.locked .wl{opacity:.45}
+.win .wl{fill:#d6eadb;font:600 15px Inter,sans-serif}
+.win.on .wl{fill:var(--lamp)}
+.post .head{fill:#2a4636;transition:fill .6s}
+.post.on .head{fill:var(--lamp)}
+.post .pglow{opacity:0;transition:opacity .8s}
+.post.on .pglow{opacity:1}
+.panel{padding:20px max(4vw,16px) 40px}
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.rhead h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+.tag{font-size:14px;color:var(--lamp);border:1px solid #5a4a10;border-radius:999px;padding:2px 10px}
+.say{display:flex;gap:14px;align-items:flex-start;margin:10px 0 18px}
+.lumi{flex:none;width:64px}
+.lumi svg{width:64px;height:80px;display:block}
+.bubble{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:14px 16px}
+.bubble p{margin:0 0 8px;font-size:17px}
+.mini{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--lamp);color:var(--lampink);font-weight:700}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.count{color:var(--mute);font-size:14px;margin-right:auto}
+.rooms{display:grid;gap:8px;margin:8px 0 16px}
+.room{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);text-align:left}
+.room em{font-style:normal;font-size:14px;color:var(--mute)}
+.room.lit em{color:var(--lamp)}
+.room:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.q{font-size:19px;font-weight:700;margin:0 0 14px}
+.prog{font-size:14px;color:var(--mute);margin:0 0 6px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;min-height:48px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+.opt:not(:disabled):hover{border-color:var(--lamp)}
+.opt.right{border-color:var(--green);background:#0f3d17}
+.opt.wrong{border-color:var(--bad);background:#3a1712}
+.opt:disabled{cursor:default}
+.fb{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#071a0e;border-left:4px solid var(--lamp)}
+.fb.ok{border-left-color:var(--green)}
+.fb.no{border-left-color:var(--bad)}
+.chain{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+.chain li{min-height:42px;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:10px}
+.chain .empty{border:1px dashed var(--line);color:var(--mute);font-size:14px}
+.chain .placed{background:#0f3d17;border:1px solid #2a6a35}
+.chain .placed b{font-size:13px;color:var(--lamp);min-width:64px}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:8px 14px;border-radius:10px;border:1px solid var(--lamp);background:#1b1a08;text-align:left;max-width:100%}
+.chip small{display:block;color:var(--mute);font-size:13px}
+.chip.shake{animation:shake .35s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.ans{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ans input{width:10em;min-height:48px;font-size:20px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#06170d;color:var(--ink)}
+.ans .unit{font-size:18px;color:var(--mute)}
+.timer{height:8px;border-radius:6px;background:#0e2a19;overflow:hidden;margin:0 0 12px}
+.timer i{display:block;height:100%;background:var(--lamp)}
+.score{font-size:15px;color:var(--mute)}
+.script section{border-top:1px solid var(--line);padding:14px 0}
+.script h3{font-size:18px;color:var(--lamp);margin-bottom:6px}
+.script p{margin:0;font-size:17px;max-width:70ch}
+mark{background:transparent;color:var(--lamp);font-weight:700}
+.blank{min-height:32px;padding:0 6px;border:0;border-bottom:2px solid var(--lamp);background:#1b1a08;color:var(--lamp);border-radius:4px 4px 0 0;letter-spacing:1px}
+.small{font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">
+    <h1>Light Up the School</h1>
+    <p class="sub">Learn the SMART LIGHT pitch with Lumi, one room at a time</p>
+  </div>
+  <div class="meterbox" aria-live="polite">
+    <div class="lbl"><span>Energy saved</span><span><b id="mval">0%</b> of 55%</span></div>
+    <div class="meter"><i id="mfill"></i></div>
+  </div>
+  <button class="voice" id="voice" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <span id="vlabel">Voice on</span>
+  </button>
+</header>
+
+<main>
+  <section class="scene" aria-label="School building">
+    <svg id="school" viewBox="0 0 800 540" role="img" aria-label="A school at night. Each window is a room you can light up.">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020c06"/><stop offset="1" stop-color="#0e3a22"/></linearGradient>
+        <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset="1" stop-color="#ffc52e"/></linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffd84a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#21402f"/><stop offset="1" stop-color="#173022"/></linearGradient>
+      </defs>
+      <rect width="800" height="540" fill="url(#sky)"/>
+      <g fill="#dfeee0" opacity=".7">
+        <circle cx="60" cy="50" r="1.6"/><circle cx="150" cy="96" r="1.2"/><circle cx="240" cy="40" r="1.8"/><circle cx="330" cy="80" r="1.1"/><circle cx="420" cy="34" r="1.5"/><circle cx="520" cy="70" r="1.2"/><circle cx="590" cy="30" r="1.4"/><circle cx="760" cy="140" r="1.3"/><circle cx="40" cy="150" r="1.1"/><circle cx="470" cy="110" r="1"/>
+      </g>
+      <circle cx="680" cy="78" r="34" fill="#f2efd6"/>
+      <circle cx="694" cy="68" r="30" fill="#04170c"/>
+      <path d="M0 410 C120 360 220 380 300 400 C420 340 560 350 800 380 V540 H0Z" fill="#08291a"/>
+      <!-- building -->
+      <rect x="130" y="198" width="540" height="290" fill="url(#wall)"/>
+      <rect x="622" y="198" width="48" height="290" fill="#10241a"/>
+      <rect x="112" y="176" width="576" height="26" rx="3" fill="#2a4c38"/>
+      <rect x="112" y="176" width="576" height="4" fill="#3d6b50"/>
+      <line x1="340" y1="176" x2="340" y2="160" stroke="#2a4c38" stroke-width="5"/>
+      <line x1="460" y1="176" x2="460" y2="160" stroke="#2a4c38" stroke-width="5"/>
+      <rect x="290" y="124" width="220" height="40" rx="7" fill="#061a0e" stroke="#2deb00" stroke-width="2"/>
+      <text x="400" y="151" text-anchor="middle" fill="#2deb00" font-family="Montserrat,'Segoe UI',Roboto,Arial,sans-serif" font-weight="800" font-size="20">SMART LIGHT</text>
+      <!-- windows: rooms 0..4 -->
+      <g id="w0" class="win" data-room="0" role="button" tabindex="0" aria-label="Room 1, The Problem">
+        <rect class="glow" x="130" y="185" width="200" height="155" fill="url(#glow)"/>
+        <rect x="165" y="215" width="130" height="95" rx="4" fill="#0d1b14" stroke="#3d6b50" stroke-width="4"/>
+        <rect class="pane" x="171" y="221" width="118" height="83"/>
+        <path d="M230 221V304M171 262H289" stroke="#3d6b50" stroke-width="3"/>
+        <text class="wl" x="230" y="332" text-anchor="middle">The Problem</text>
+      </g>
+      <g id="w1" class="win" data-room="1" role="button" tabindex="0" aria-label="Room 2, Control room">
+        <rect class="glow" x="300" y="185" width="200" height="155" fill="url(#glow)"/>
+        <rect x="335" y="215" width="130" height="95" rx="4" fill="#0d1b14" stroke="#3d6b50" stroke-width="4"/>
+        <rect class="pane" x="341" y="221" width="118" height="83"/>
+        <path d="M400 221V304M341 262H459" stroke="#3d6b50" stroke-width="3"/>
+        <text class="wl" x="400" y="332" text-anchor="middle">Control room</text>
+      </g>
+      <g id="w2" class="win" data-room="2" role="button" tabindex="0" aria-label="Room 3, Test lab">
+        <rect class="glow" x="470" y="185" width="200" height="155" fill="url(#glow)"/>
+        <rect x="505" y="215" width="130" height="95" rx="4" fill="#0d1b14" stroke="#3d6b50" stroke-width="4"/>
+        <rect class="pane" x="511" y="221" width="118" height="83"/>
+        <path d="M570 221V304M511 262H629" stroke="#3d6b50" stroke-width="3"/>
+        <text class="wl" x="570" y="332" text-anchor="middle">Test lab</text>
+      </g>
+      <g id="w3" class="win" data-room="3" role="button" tabindex="0" aria-label="Room 4, Sales floor">
+        <rect class="glow" x="130" y="320" width="200" height="150" fill="url(#glow)"/>
+        <rect x="165" y="350" width="130" height="90" rx="4" fill="#0d1b14" stroke="#3d6b50" stroke-width="4"/>
+        <rect class="pane" x="171" y="356" width="118" height="78"/>
+        <path d="M230 356V434M171 395H289" stroke="#3d6b50" stroke-width="3"/>
+        <text class="wl" x="230" y="462" text-anchor="middle">Sales floor</text>
+      </g>
+      <g id="w4" class="win" data-room="4" role="button" tabindex="0" aria-label="Room 5, Judge's office">
+        <rect class="glow" x="470" y="320" width="200" height="150" fill="url(#glow)"/>
+        <rect x="505" y="350" width="130" height="90" rx="4" fill="#0d1b14" stroke="#3d6b50" stroke-width="4"/>
+        <rect class="pane" x="511" y="356" width="118" height="78"/>
+        <path d="M570 356V434M511 395H629" stroke="#3d6b50" stroke-width="3"/>
+        <text class="wl" x="570" y="462" text-anchor="middle">Judge's office</text>
+      </g>
+      <!-- door -->
+      <rect x="352" y="358" width="96" height="130" rx="4" fill="#0b1a12" stroke="#3d6b50" stroke-width="4"/>
+      <line x1="400" y1="360" x2="400" y2="486" stroke="#3d6b50" stroke-width="3"/>
+      <circle cx="390" cy="425" r="4" fill="#ffd84a"/><circle cx="410" cy="425" r="4" fill="#ffd84a"/>
+      <!-- ground -->
+      <rect x="0" y="486" width="800" height="54" fill="#0a2615"/>
+      <path d="M352 488 L448 488 L500 540 L300 540Z" fill="#12381f"/>
+      <!-- trees -->
+      <rect x="722" y="410" width="10" height="78" fill="#1d3527"/>
+      <circle cx="727" cy="398" r="34" fill="#0f3a22"/><circle cx="742" cy="380" r="24" fill="#164d2d"/>
+      <!-- lamp post -->
+      <g id="post" class="post">
+        <ellipse class="pglow" cx="62" cy="400" rx="70" ry="90" fill="url(#glow)"/>
+        <rect x="58" y="380" width="8" height="108" fill="#2a4636"/>
+        <rect x="44" y="368" width="36" height="16" rx="5" class="head"/>
+        <rect x="40" y="362" width="44" height="7" rx="3" fill="#2a4636"/>
+      </g>
+    </svg>
+    <p class="note" id="snote">Tap a window to enter a room. Light all five to save 55%.</p>
+  </section>
+
+  <section class="panel" id="panel" aria-live="polite"></section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const panel = $('#panel');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const LUMI = `<svg viewBox="0 0 64 80" aria-hidden="true"><ellipse cx="32" cy="30" rx="30" ry="30" fill="#ffd84a" opacity=".18"/><path d="M32 6a22 22 0 0 0-13 39.7c2.2 1.7 3 4 3 6.3h20c0-2.3.8-4.6 3-6.3A22 22 0 0 0 32 6z" fill="#ffd84a"/><ellipse cx="23" cy="19" rx="5" ry="8" fill="#fff6c8" opacity=".85"/><circle cx="25" cy="29" r="3" fill="#3a2a00"/><circle cx="39" cy="29" r="3" fill="#3a2a00"/><path d="M25 36q7 6 14 0" stroke="#3a2a00" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="21" y="53" width="22" height="6" rx="2" fill="#9fb3a5"/><rect x="21" y="60" width="22" height="6" rx="2" fill="#86998c"/><rect x="26" y="67" width="12" height="6" rx="3" fill="#6f8576"/></svg>`;
+
+const ROOMS = [
+  {
+    name: "The Problem",
+    teach: [
+      "Hi, I'm Lumi. Every room you master lights a window and adds 11% to the energy meter. Light all five and you've saved 55%, just like SMART LIGHT.",
+      "Every good pitch starts with pain. Ours is simple: lights run when nobody needs them.",
+      "Three problems. One: lights left on in empty rooms. Two: lamps at full power even when daylight is enough. Three: blind spots. Nobody knows how much energy a room uses, or which lamp is broken.",
+      "So SMART LIGHT has three goals. Control: switch and dim automatically to keep the room at 300 to 600 lux. Measure: meter each zone's real energy against a full-power reference zone. Resilience: keep working when the server or Wi-Fi fails, and alert on faults.",
+      "Say it like a salesperson: 'Every day, schools and offices pay to light empty rooms. SMART LIGHT fixes that.' Ready? Let's test you."
+    ],
+    stages: [{ type: "mcq", items: [
+      { q: "Which of these is NOT one of the three problems?", a: ["Lamps are too expensive to buy", "Lights left on in empty rooms", "Lamps at full power even in daylight", "Nobody knows which lamp is broken"], why: "The three problems are empty rooms, full power in daylight, and blind spots. Price isn't one of them." },
+      { q: "SMART LIGHT's three goals are Control, Measure and…", a: ["Resilience", "Recycling", "Remote access", "Revenue"], why: "Control, Measure, Resilience. Resilience means it keeps working when the server or Wi-Fi fails, and alerts on faults." },
+      { q: "What light level does it keep the room at?", a: ["300–600 lux", "100–200 lux", "600–900 lux", "Over 1,000 lux"], why: "300 to 600 lux: bright enough for work and study, and no brighter." },
+      { q: "What does 'Measure' mean?", a: ["Each zone's real energy is metered against a full-power reference zone", "The system estimates savings from a formula", "Teachers write down when the lights are on", "The dashboard counts students"], why: "Every zone has its own meter, compared with a zone that always runs at full power. Measured, not guessed." },
+      { q: "Which opening line sells best?", a: ["Every day, schools pay to light empty rooms.", "Our system uses two ESP32 boards.", "We modified the RBDdimmer library.", "Please look at our architecture diagram."], why: "Lead with the pain your audience feels. Hardware comes later." }
+    ]}],
+    win: "Room one is lit! You know the problem and the three goals: Control, Measure, Resilience."
+  },
+  {
+    name: "Control room",
+    teach: [
+      "Welcome to the control room. Here's the whole system in five words: See, Think, Act, Measure, Show.",
+      "See: a PIR sensor detects people, and a light sensor measures lux. Think: an ESP32 sensor board, the eyes, reads them every second. An ESP32 controller, the brain, decides every second.",
+      "Act: three AC dimmers, one TRIAC per zone, drive the LED lamps. Measure: PZEM-016 meters, one main and one per zone, send data through an RS485 converter using Modbus. Show: a Raspberry Pi 4 runs MQTT, Node-RED and PostgreSQL, and serves the web dashboard.",
+      "Every second the brain asks two questions: is anyone here, and is there enough light? Nobody for 2 minutes: lights off. Too dark: brighten to reach 300 lux. Above 600 lux for 30 seconds: lights off. Output changes at most 3% per second, so the room never jumps.",
+      "Dimming works by trimming the mains waveform. Zero-cross happens 100 times a second, the ESP32 waits, then fires the TRIAC. We modified the RBDdimmer library from 55 to about 165 levels. At 0%, a relay cuts power completely.",
+      "And it never panics. If Wi-Fi drops, ESP-NOW links the two ESP32 boards directly, and settings saved in flash keep it running. To find a broken lamp, it learns watts per lamp at each brightness. Meter reading divided by watts per lamp equals lamps actually on. Now build the chain."
+    ],
+    stages: [
+      { type: "order", title: "Build the chain: tap the parts in order, from sensor to dashboard", intro: "Tap the parts in order, from the sensors all the way to the dashboard.", items: [
+        { t: "PIR + light sensor", tag: "See", say: "See: the PIR finds people, the light sensor measures lux.", clue: "the part that notices people and light" },
+        { t: "ESP32 sensor board", tag: "Think", say: "The eyes. It reads the sensors every second.", clue: "the board that reads the sensors" },
+        { t: "ESP32 controller", tag: "Think", say: "The brain. It decides every second, using MQTT, or ESP-NOW as a backup.", clue: "the brain that decides" },
+        { t: "AC dimmer × 3", tag: "Act", say: "Act: one TRIAC dimmer per zone trims the mains waveform.", clue: "what trims the mains power" },
+        { t: "LED lamps", tag: "Act", say: "The lamps: two 9-watt LEDs per zone.", clue: "what actually makes the light" },
+        { t: "PZEM-016 meters", tag: "Measure", say: "Measure: one main meter and one per zone.", clue: "what measures the energy" },
+        { t: "RS485 converter", tag: "Measure", say: "It carries the meter data to the server using Modbus.", clue: "what carries meter data to the server" },
+        { t: "Raspberry Pi 4 server", tag: "Show", say: "Show: MQTT, Node-RED and PostgreSQL run here.", clue: "the server that stores everything" },
+        { t: "Web dashboard", tag: "Show", say: "On any phone or computer, in Thai or English.", clue: "what people open on their phone" }
+      ]},
+      { type: "mcq", intro: "Chain complete! Now some quick questions on how the brain decides.", items: [
+        { q: "No movement is detected. When do the lights turn off?", a: ["2 minutes after the last movement", "After 30 seconds", "After 10 minutes", "Never, someone must switch them off"], why: "Lights go off 2 minutes after the last movement." },
+        { q: "Daylight stays above 600 lux for 30 seconds. What happens?", a: ["The lights turn off", "The lights go to full power", "An alarm sounds", "Nothing changes"], why: "Above 600 lux for 30 seconds, the sun is doing the job, so the lights go off." },
+        { q: "How fast can the brightness change?", a: ["At most 3% per second", "Instantly", "10% per second", "Once a minute"], why: "At most 3% per second, so the room never jumps." },
+        { q: "How many dimming levels after the library change?", a: ["About 165, up from 55", "55", "255", "1,000"], why: "The modified RBDdimmer library went from 55 to about 165 levels." },
+        { q: "The Wi-Fi goes down. What keeps the lights working?", a: ["ESP-NOW backup and settings saved in flash", "A backup battery", "Teachers switch to manual", "Nothing, it stops"], why: "ESP-NOW links the boards directly, and the settings live in flash memory." },
+        { q: "How does it spot a broken lamp, even while dimmed?", a: ["Meter reading ÷ watts per lamp = lamps actually on", "A camera watches each lamp", "Students report it", "It counts switch presses"], why: "It learns watts per lamp at each brightness. Too few lamps on gives a 'Lamp failure' alert after 1 minute, on the dashboard or Telegram." },
+        { q: "Dashboard security includes…", a: ["bcrypt passwords, lockout after 5 wrong tries, every change logged", "One shared password for everyone", "No login at all", "Face ID only"], why: "Plus three roles: administrator, operator and viewer." }
+      ]}
+    ],
+    win: "The control room is glowing. See, Think, Act, Measure, Show: you know the whole machine."
+  },
+  {
+    name: "Test lab",
+    teach: [
+      "The test lab. Salespeople need proof, and this is ours.",
+      "Three zones, one fair comparison. Each zone has two 9-watt LEDs and its own meter. Zone A is wired straight to mains, always at full power: the baseline. Zones B and C run on SMART LIGHT.",
+      "Saving equals E-A minus E-B, divided by E-A, compared minute by minute. The field test ran on 4 November 2026, for about 5 hours.",
+      "Results: Zone A used 63.7 watt-hours. Zone B used 28.8, and Zone C used 29.0. That's 54.8% and 54.5% less energy. On stage, say 'about 55%'.",
+      "Now scale it up: 100 lamps, 10 hours a day, 260 days a year. That's about 1,280 kilowatt-hours, 6,400 baht and 640 kilograms of CO2 saved every year.",
+      "Memory trick: 55, then 1,280, then 6,400, then 640. Baht is kilowatt-hours times 5. CO2 is kilowatt-hours times half a kilo. And reliability: network cut for 60 seconds, reconnected in 19. Light sensor missing, it holds a safe 70%. 38 of 38 software tests passed. Now type the numbers."
+    ],
+    stages: [{ type: "recall", items: [
+      { q: "Zone A energy used (always full power)", ans: 63.7, show: "63.7", unit: "Wh", hint: "The tallest bar: sixty-three point something." },
+      { q: "Zone B energy used", ans: 28.8, show: "28.8", unit: "Wh", hint: "Just under 29." },
+      { q: "Zone C energy used", ans: 29, show: "29.0", unit: "Wh", hint: "A round twenty-nine." },
+      { q: "Zone B saving compared with Zone A", ans: 54.8, show: "54.8", unit: "%", hint: "The bigger of the two: fifty-four point eight." },
+      { q: "Zone C saving compared with Zone A", ans: 54.5, show: "54.5", unit: "%", hint: "Exactly halfway between 54 and 55." },
+      { q: "The hero number you say on stage", ans: 55, show: "about 55", unit: "%", hint: "Round it up." },
+      { q: "Energy saved a year with 100 lamps", ans: 1280, show: "about 1,280", unit: "kWh", hint: "Twelve-eighty." },
+      { q: "Money saved a year with 100 lamps", ans: 6400, show: "about 6,400", unit: "baht", hint: "Kilowatt-hours times 5 baht." },
+      { q: "CO2 avoided a year with 100 lamps", ans: 640, show: "about 640", unit: "kg", hint: "Kilowatt-hours times half a kilo." },
+      { q: "Network cut for 60 s. Reconnected in…", ans: 19, show: "19", unit: "s", hint: "Just under 20." },
+      { q: "Safe light level when the light sensor is missing", ans: 70, show: "70", unit: "%", hint: "Seven-zero." },
+      { q: "Software tests passed (out of 38)", ans: 38, show: "38", unit: "", hint: "All of them." },
+      { q: "Watts per LED lamp in each zone", ans: 9, show: "9", unit: "W", hint: "Two lamps of this size per zone." }
+    ]}],
+    win: "The lab is lit. You have the proof: about 55%, 1,280 kilowatt-hours, 6,400 baht and 640 kilograms of CO2."
+  },
+  {
+    name: "Sales floor",
+    teach: [
+      "The sales floor. Now we turn facts into reasons to buy.",
+      "The formula: feature, then 'which means', then the benefit for them. Don't say 'it has 165 levels'. Say: 'It dims in 165 smooth steps, which means the room never jumps, and you pay only for the light you need.'",
+      "Say 'you', not 'we'. Pause after big numbers. Use threes: Control, Measure, Resilience. Energy, money, carbon.",
+      "The pitch has seven beats: Hook, Promise, How it works, Benefit barrage, Proof, Why it matters, Close. Let's practise."
+    ],
+    stages: [
+      { type: "mcq", intro: "Pick the line that sells a benefit, not just a fact.", items: [
+        { q: "PIR turns the lights off 2 minutes after the last movement, which means…", a: ["you stop paying to light empty rooms", "the PIR uses infrared", "the ESP32 checks every second", "a relay clicks off"], why: "Money they stop wasting. The others are just facts about the parts." },
+        { q: "It dims in about 165 smooth steps, which means…", a: ["the room never jumps or flickers, and you pay only for the light you need", "the library was modified", "the TRIAC fires after zero-cross", "it has more levels than before"], why: "Comfort plus savings: that's what they care about." },
+        { q: "The light sensor holds 300–600 lux, which means…", a: ["free daylight does part of the work, and the room stays comfortable", "the sensor reads lux", "the numbers go up to 600", "it uses a photodiode"], why: "Free daylight and comfort are benefits. 'Reads lux' is a feature." },
+        { q: "It counts lamps from their watts, which means…", a: ["you get a Telegram alert when a lamp breaks, so no more walking the halls", "watts are divided by lamps", "the meter is accurate", "PZEM is a meter brand"], why: "Saved time and no dark corners: a benefit they can picture." },
+        { q: "ESP-NOW backup and settings in flash, which means…", a: ["the lights keep working even when the Wi-Fi doesn't", "ESP-NOW is a protocol", "flash memory is fast", "there are two boards"], why: "Peace of mind. Nobody cares about the protocol name." },
+        { q: "Low-cost ESP32 and open-source software, which means…", a: ["any school can build it again cheaply", "the code runs on a computer", "the ESP32 has Wi-Fi", "it is software"], why: "Cheap to copy is the selling point." },
+        { q: "Dashboard on any phone, with three user roles, which means…", a: ["you control it from anywhere, and only the right people can change settings", "it is a website", "there are three buttons", "it uses JavaScript"], why: "Control and safety, in their words." }
+      ]},
+      { type: "order", title: "Put the seven beats of the pitch in order", intro: "Now put the seven beats of the pitch in order.", items: [
+        { t: "Hook", d: "Schools pay to light empty rooms", tag: "1", say: "Hook: start with the pain.", clue: "the pain that grabs attention" },
+        { t: "Promise", d: "Off when empty, dimmed in daylight, alerts", tag: "2", say: "Promise: what SMART LIGHT does for them.", clue: "what SMART LIGHT promises to fix" },
+        { t: "How it works", d: "See, think, act, measure, show", tag: "3", say: "How it works: thirty seconds, no deeper.", clue: "a quick look at how it works" },
+        { t: "Benefit barrage", d: "Alerts, any phone, secure, works offline", tag: "4", say: "Benefit barrage: one line each, fast.", clue: "the fast list of benefits" },
+        { t: "Proof", d: "Fair 3-zone test: about 55% less energy", tag: "5", say: "Proof: slow down, and pause after 55%.", clue: "the test results" },
+        { t: "Why it matters", d: "Less energy, less carbon: BCG", tag: "6", say: "Why it matters: energy, carbon and BCG.", clue: "the bigger picture: carbon and BCG" },
+        { t: "Close", d: "Recap 55%, then the live demo", tag: "7", say: "Close: recap, then 'Let us show you: live demo.'", clue: "the recap and the live demo" }
+      ]}
+    ],
+    win: "The sales floor is buzzing. Feature, 'which means', benefit. Seven beats, in order."
+  },
+  {
+    name: "Judge's office",
+    teach: [
+      "Last room: the judge's office. Judges respect confidence, but they punish overclaiming.",
+      "Rule one: answer with the benefit first, then the detail. Rule two: always say 'about 55% in our test'. Admitting it was one 5-hour test makes you more trustworthy, not less.",
+      "For BCG: Green is less energy and less carbon. Circular is replacing only broken lamps, and easy repair. Bio is steady, comfortable light for people. B is the weakest link, so say it calmly and move on.",
+      "You get 25 seconds per question. Answer 6 of 8 correctly to win. Good luck!"
+    ],
+    stages: [{ type: "boss", time: 25, pass: 6, items: [
+      { q: "Only one test day? Why should we trust 55%?", a: ["Fair point. It was one 5-hour test, so we say about 55% in our test. Each zone had its own meter against a full-power zone, and a longer classroom trial is our next step.", "It will save 55% in every building.", "The number came from the ESP32, so it's always right."], why: "Admit the limit, then show why the method is fair. Never claim 55% everywhere." },
+      { q: "Would another room save the same amount?", a: ["Not exactly. Savings depend on daylight, how often the room is empty, hours of use and the type of room.", "Yes, always exactly 54.8%.", "No, it only works in our lab."], why: "Savings depend on the room: daylight, empty time, hours and room type." },
+      { q: "What if the Wi-Fi or server goes down?", a: ["The lights keep working. ESP-NOW links the boards directly and settings are saved in flash. In our test it reconnected in 19 seconds.", "The lights go off until IT fixes it.", "We hope that doesn't happen."], why: "Resilience is one of your three goals. Back it with the 19-second result." },
+      { q: "How does it fit the BCG model?", a: ["Green: about 55% less energy and less CO2. Circular: replace only broken lamps, easy to repair and rebuild. Bio: steady 300–600 lux for people's comfort.", "It's green because the logo is green.", "BCG doesn't apply to lighting."], why: "Lead with Green, your strongest link, then Circular, then Bio." },
+      { q: "How can you tell a lamp is broken while it's dimmed?", a: ["It learns watts per lamp at each brightness. Meter reading ÷ watts per lamp = lamps actually on. Too few, and it alerts within a minute.", "A camera looks at every lamp.", "We can't, only at full power."], why: "That's what makes the broken-lamp detection new: it works even while dimmed." },
+      { q: "How much would a school save?", a: ["For 100 lamps, 10 hours a day, 260 days: about 1,280 kWh, 6,400 baht and 640 kg of CO2 a year.", "Millions of baht every month.", "It depends, we didn't calculate it."], why: "Give the assumptions, then the three numbers." },
+      { q: "Is the dashboard secure?", a: ["Three roles, bcrypt passwords, lockout after 5 wrong tries, and every change is logged.", "Everyone shares one password.", "It's on Wi-Fi, so it's safe."], why: "Name the concrete protections." },
+      { q: "What's actually new here?", a: ["Measured savings, not estimates. It works with no server. It finds broken lamps even while dimmed. And it's cheap and easy to build again.", "It's the first light switch ever.", "It uses an ESP32."], why: "Four points from your 'What's new' slide." }
+    ]}],
+    win: "The judge is impressed! Every window is lit: 55% energy saved. Now rehearse the full pitch."
+  }
+];
+
+const PITCH = [
+  { beat: "Hook", text: "Every day, schools and offices pay to light [[empty rooms]]. Lights stay on at [[full power]] even when the sun is doing the job for free. And nobody knows which lamp is [[broken]]." },
+  { beat: "Promise", text: "SMART LIGHT fixes that. It turns lights [[off when nobody's there]], [[dims]] them when daylight is enough, and tells you when a lamp breaks. And it keeps working even when the [[Wi-Fi]] doesn't." },
+  { beat: "How it works", text: "A motion sensor and a light sensor are the [[eyes]]. A low-cost [[ESP32]] is the brain. Every second it asks: is anyone here, and is there enough light? It dims the lamps smoothly to keep the room at [[300 to 600 lux]]. Everything goes to a [[Raspberry Pi]] server and a dashboard on your phone." },
+  { beat: "Benefit barrage", text: "Broken lamp? A [[Telegram]] alert within a minute. Any phone, Thai or English, with a weekly timetable. [[Three]] user roles, and every change logged. Network down? The lights keep working, and it reconnects in [[19 seconds]]." },
+  { beat: "Proof", text: "We didn't guess. We tested it. [[Three]] identical zones, each with its own meter. The result: about [[55%]] less energy in our test. For 100 lamps, that's about [[1,280 kWh]], [[6,400 baht]] and [[640 kg]] of CO2 a year." },
+  { beat: "Why it matters", text: "Less energy means less carbon: that's the [[Green]] in BCG. Only broken lamps get replaced, and it's easy to repair: that's [[Circular]]. And people get steady, comfortable light: that's the [[B]]." },
+  { beat: "Close", text: "So: about 55% less energy, broken-lamp alerts, it keeps running when the network fails, and it's built from [[low-cost, open-source]] parts anyone can copy. Let us show you: [[live demo]]." }
+];
+
+let S = { lit: [false, false, false, false, false], voice: true };
+let R = null;
+let cur = "";
+let tick = null;
+
+/* ---------- voice ---------- */
+const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+function pickVoice() {
+  try {
+    const all = speechSynthesis.getVoices();
+    /* offline: online-only voices (like "Google US English") stay silent, so use voices installed on the device */
+    const local = all.filter(v => v.localService);
+    const vs = (navigator.onLine === false && local.length) ? local : all;
+    return vs.find(v => /^en[-_](US|GB)/i.test(v.lang) && /(samantha|aria|jenny|google us|zira|female)/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang)) || null;
+  } catch (e) { return null; }
+}
+function utter(t) { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 1; const v = pickVoice(); if (v) u.voice = v; return u; }
+function say(t) {
+  if (!S.voice || !canSpeak) return;
+  try { speechSynthesis.cancel(); speechSynthesis.speak(utter(t)); } catch (e) {}
+}
+function sayAll(list) {
+  if (!canSpeak) return;
+  try { speechSynthesis.cancel(); list.forEach(t => speechSynthesis.speak(utter(t))); } catch (e) {}
+}
+function talk(t) { cur = t; say(t); }
+function voiceLabel() {
+  const b = $('#voice');
+  if (!canSpeak) { b.disabled = true; b.setAttribute('aria-pressed', 'false'); $('#vlabel').textContent = 'No voice in this browser'; return; }
+  b.setAttribute('aria-pressed', String(S.voice));
+  $('#vlabel').textContent = S.voice ? 'Voice on' : 'Voice off';
+  $('#wave').style.display = S.voice ? '' : 'none';
+}
+
+/* ---------- state ---------- */
+function save() { try { localStorage.setItem('sl-game', JSON.stringify(S)); } catch (e) {} }
+const unlocked = i => i === 0 || S.lit[i - 1] || S.lit[i];
+const litCount = () => S.lit.filter(Boolean).length;
+function stopTimer() { if (tick) { clearInterval(tick); tick = null; } }
+
+function meter() {
+  const n = litCount() * 11;
+  $('#mfill').style.width = (n / 55 * 100) + '%';
+  $('#mval').textContent = n + '%';
+  ROOMS.forEach((r, i) => {
+    const g = $('#w' + i);
+    g.classList.toggle('on', S.lit[i]);
+    g.classList.toggle('locked', !unlocked(i));
+    g.setAttribute('aria-label', `Room ${i + 1}, ${r.name}, ${S.lit[i] ? 'lit' : unlocked(i) ? 'open' : 'locked'}`);
+  });
+  $('#post').classList.toggle('on', litCount() === 5);
+}
+
+/* ---------- pieces ---------- */
+function lumiRow(t) {
+  return `<div class="say"><div class="lumi">${LUMI}</div><div class="bubble"><p>${esc(t)}</p>${canSpeak ? '<button class="mini" data-act="replay">Replay voice</button>' : ''}</div></div>`;
+}
+function head(label) {
+  const r = ROOMS[R.room];
+  return `<div class="rhead"><button class="mini" data-act="home">Back to the building</button><h2>${esc(r.name)}</h2><span class="tag">${esc(label)}</span></div>`;
+}
+const stage = () => ROOMS[R.room].stages[R.stage];
+
+/* ---------- home ---------- */
+function home() {
+  stopTimer(); R = null;
+  const n = litCount();
+  const next = S.lit.findIndex(x => !x);
+  const t = n === 0
+    ? "Hi, I'm Lumi! This school is dark. Each window is one part of your SMART LIGHT pitch. I'll teach you, then test you. Pass a room and its light comes on. Start with The Problem."
+    : n === 5
+      ? "Every window is lit and you've saved 55%! Rehearse the full pitch, or replay any room to sharpen up."
+      : `You've lit ${n} of 5 rooms. Next up: ${ROOMS[next].name}.`;
+  panel.innerHTML = `<div class="rhead"><h2>${n === 5 ? 'The school is lit' : 'Your rooms'}</h2></div>` + lumiRow(t) +
+    `<div class="rooms">${ROOMS.map((r, i) => `<button class="room${S.lit[i] ? ' lit' : ''}" data-go="${i}" ${unlocked(i) ? '' : 'disabled'}><span>${i + 1}. ${esc(r.name)}</span><em>${S.lit[i] ? 'Lit' : unlocked(i) ? 'Open' : 'Locked'}</em></button>`).join('')}</div>` +
+    `<div class="row">${n === 5 ? '<button class="btn" data-act="finale">Rehearse the full pitch</button>' : `<button class="btn" data-go="${next}">Enter ${esc(ROOMS[next].name)}</button>`}<button class="btn ghost" data-act="finale">Read the full script</button></div>` +
+    (canSpeak ? '' : '<p class="note">Your browser has no speech voice, so read Lumi\'s lines on screen.</p>');
+  cur = t;
+}
+
+/* ---------- teaching ---------- */
+function enter(i) {
+  stopTimer();
+  if (!unlocked(i)) { talk(`That room is still dark. Light up ${ROOMS[i - 1].name} first.`); return; }
+  R = { room: i, stage: 0, line: 0, phase: 'teach', right: 0, total: 0 };
+  teach();
+  document.getElementById('panel').scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function teach() {
+  const r = ROOMS[R.room], t = r.teach[R.line], last = R.line === r.teach.length - 1;
+  panel.innerHTML = head('Learn') + lumiRow(t) +
+    `<div class="row"><span class="count">${R.line + 1} of ${r.teach.length}</span>${R.line > 0 ? '<button class="btn ghost" data-act="prev">Back</button>' : ''}<button class="btn" data-act="next">${last ? 'Start the challenge' : 'Next'}</button></div>`;
+  talk(t);
+}
+
+/* ---------- challenges ---------- */
+function startStage() {
+  const st = stage();
+  R.phase = 'play'; R.qi = 0; R.q = st.items.map((_, i) => i); R.again = new Set(); R.seen = new Set();
+  R.ans = null; R.opts = null; R.hint = false; R.spoken = -1; R.sc = 0; R.n = 0;
+  if (st.type === 'order') { R.pos = 0; R.pool = shuffle(st.items.map((_, i) => i)); R.shake = -1; R.missAt = -1; R.err = 0; R.msg = st.intro || ''; }
+  render();
+  if (st.intro && st.type !== 'mcq' && st.type !== 'boss') talk(st.intro);
+}
+function render() {
+  const st = stage();
+  if (st.type === 'order') return renderOrder(st);
+  if (st.type === 'recall') return renderRecall(st);
+  return renderMcq(st, st.type === 'boss');
+}
+
+function renderMcq(st, boss) {
+  const k = R.q[R.qi], it = st.items[k];
+  if (!R.opts) R.opts = shuffle(it.a.map((t, i) => ({ t, ok: i === 0 })));
+  const answered = R.ans !== null;
+  let fb = '';
+  if (answered) {
+    const ok = R.ans >= 0 && R.opts[R.ans].ok;
+    fb = `<p class="fb ${ok ? 'ok' : 'no'}">${esc(R.fb)}</p>`;
+  }
+  panel.innerHTML = head(boss ? 'Boss: the judge' : 'Quiz') +
+    (st.intro && R.qi === 0 && !answered ? lumiRow(st.intro) : '') +
+    `<div class="card">${boss ? `<div class="timer" aria-hidden="true"><i id="tbar" style="width:${answered ? 0 : 100}%"></i></div>` : ''}
+      <p class="prog">Question ${R.qi + 1} of ${R.q.length}${boss ? ` · score ${R.sc}` : ''}</p>
+      <p class="q">${esc(it.q)}</p>
+      <div class="opts">${R.opts.map((o, i) => `<button class="opt${answered ? (o.ok ? ' right' : i === R.ans ? ' wrong' : '') : ''}" data-opt="${i}" ${answered ? 'disabled' : ''}>${esc(o.t)}</button>`).join('')}</div>
+      ${fb}
+    </div>` +
+    (answered ? `<div class="row"><button class="btn" data-act="nextq">${R.qi + 1 < R.q.length ? 'Next question' : 'Finish'}</button></div>` : '');
+  if (!answered && R.spoken !== R.qi) {
+    R.spoken = R.qi;
+    talk(st.intro && R.qi === 0 ? st.intro + ' ' + it.q : it.q);
+  }
+  if (boss && !answered) startTimer(st.time);
+}
+function startTimer(sec) {
+  stopTimer();
+  R.left = sec;
+  tick = setInterval(() => {
+    R.left -= 0.1;
+    const b = document.getElementById('tbar');
+    if (b) b.style.width = Math.max(0, R.left / sec * 100) + '%';
+    if (R.left <= 0) choose(-1);
+  }, 100);
+}
+function choose(i) {
+  if (!R || R.ans !== null) return;
+  stopTimer();
+  const st = stage(), k = R.q[R.qi], it = st.items[k];
+  R.ans = i;
+  const ok = i >= 0 && R.opts[i].ok;
+  if (!R.seen.has(k)) { R.seen.add(k); R.n++; if (ok) R.sc++; }
+  if (!ok && st.type !== 'boss' && !R.again.has(k)) { R.again.add(k); R.q.push(k); }
+  const best = it.a[0];
+  R.fb = ok ? `Right! ${it.why}` : `${i < 0 ? "Time's up." : 'Not quite.'} Best answer: ${best} ${it.why}${st.type !== 'boss' ? ' You will see this one again.' : ''}`;
+  render();
+  talk(ok ? `Right! ${it.why}` : `${i < 0 ? "Time's up." : 'Not quite.'} The best answer is: ${best}`);
+}
+function nextQ() {
+  R.qi++; R.ans = null; R.opts = null;
+  if (R.qi >= R.q.length) stageDone(); else render();
+}
+
+function renderOrder(st) {
+  const done = R.pos >= st.items.length;
+  panel.innerHTML = head('Build it') + lumiRow(R.msg || st.intro) +
+    `<div class="card"><p class="q">${esc(st.title)}</p>
+      <ol class="chain">${st.items.map((it, i) => i < R.pos
+        ? `<li class="placed"><b>${esc(it.tag)}</b><span>${esc(it.t)}</span></li>`
+        : `<li class="empty">${i === R.pos ? 'Next: tap the right part below' : 'Step ' + (i + 1)}</li>`).join('')}</ol>
+      ${done ? '' : `<div class="pool">${R.pool.filter(k => k >= R.pos).map(k => `<button class="chip${k === R.shake ? ' shake' : ''}" data-chip="${k}">${esc(st.items[k].t)}${st.items[k].d ? `<small>${esc(st.items[k].d)}</small>` : ''}</button>`).join('')}</div>`}
+    </div>` +
+    (done ? `<div class="row"><span class="count">Mistakes: ${R.err || 0}</span><button class="btn" data-act="stagedone">Continue</button></div>` : '');
+}
+function chip(k) {
+  const st = stage();
+  if (k === R.pos) {
+    const it = st.items[k];
+    R.n++; if (R.missAt !== R.pos) R.sc++;
+    R.pos++; R.shake = -1;
+    R.msg = R.pos >= st.items.length ? `${it.say} Perfect, the chain is complete!` : it.say;
+    render(); talk(R.msg);
+  } else {
+    R.err = (R.err || 0) + 1; R.shake = k;
+    R.msg = `Not yet. Next comes ${st.items[R.pos].clue}.`;
+    R.missAt = R.pos;
+    render(); talk(R.msg);
+  }
+}
+
+function renderRecall(st) {
+  const k = R.q[R.qi], it = st.items[k], answered = R.ans !== null;
+  panel.innerHTML = head('Remember the numbers') +
+    `<div class="card"><p class="prog">Number ${R.qi + 1} of ${R.q.length}</p>
+      <p class="q">${esc(it.q)}</p>
+      <div class="ans"><input id="ans" type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer" ${answered ? 'disabled' : ''} value="${answered ? esc(R.typed) : ''}"><span class="unit">${esc(it.unit)}</span>
+      ${answered ? '' : '<button class="btn" data-act="check">Check</button><button class="btn ghost" data-act="hint">Hint</button>'}</div>
+      ${R.hint && !answered ? `<p class="fb">${esc(it.hint)}</p>` : ''}
+      ${answered ? `<p class="fb ${R.ans ? 'ok' : 'no'}">${esc(R.fb)}</p>` : ''}
+    </div>` +
+    (answered ? `<div class="row"><button class="btn" data-act="nextq">${R.qi + 1 < R.q.length ? 'Next number' : 'Finish'}</button></div>` : '');
+  if (!answered) {
+    if (R.spoken !== R.qi) { R.spoken = R.qi; talk(it.q); }
+    const inp = document.getElementById('ans'); if (inp && matchMedia('(pointer:fine)').matches) inp.focus();
+  }
+}
+function check() {
+  const inp = document.getElementById('ans');
+  if (!inp || R.ans !== null) return;
+  const raw = inp.value.trim();
+  if (!raw) { inp.focus(); return; }
+  const x = parseFloat(raw.replace(/[^0-9.]/g, ''));
+  const st = stage(), k = R.q[R.qi], it = st.items[k];
+  const ok = !isNaN(x) && Math.abs(x - it.ans) < 0.051;
+  R.typed = raw; R.ans = ok ? 1 : 0;
+  if (!R.seen.has(k)) { R.seen.add(k); R.n++; if (ok) R.sc++; }
+  if (!ok && !R.again.has(k)) { R.again.add(k); R.q.push(k); }
+  const ans = `${it.show}${it.unit ? ' ' + it.unit : ''}`;
+  R.fb = ok ? `Yes: ${ans}.` : `It's ${ans}. ${it.hint} You'll get this one again.`;
+  R.hint = false;
+  render(); talk(ok ? `Yes. ${ans}.` : `It's ${ans}. ${it.hint}`);
+}
+
+/* ---------- finishing ---------- */
+function stageDone() {
+  const st = stage();
+  stopTimer();
+  if (st.type === 'boss' && R.sc < st.pass) {
+    const t = `You scored ${R.sc} of ${st.items.length}. You need ${st.pass}. Remember: benefit first, then the detail, and always say 'about 55% in our test'. Try again!`;
+    panel.innerHTML = head('Boss: the judge') + lumiRow(t) + `<div class="row"><button class="btn" data-act="retry">Try again</button><button class="btn ghost" data-act="home">Back to the building</button></div>`;
+    talk(t); return;
+  }
+  R.right += R.sc; R.total += R.n;
+  if (R.stage + 1 < ROOMS[R.room].stages.length) { R.stage++; startStage(); return; }
+  roomDone();
+}
+function roomDone() {
+  const i = R.room, r = ROOMS[i];
+  const was = S.lit[i];
+  S.lit[i] = true; save(); meter();
+  R.phase = 'done';
+  const next = S.lit.findIndex(x => !x);
+  const t = `${r.win}${was ? '' : ' Plus 11% energy saved.'}`;
+  panel.innerHTML = head('Room lit') + lumiRow(t) +
+    `<p class="score">First-try score: ${R.right} of ${R.total}</p>
+     <div class="row">${next >= 0 ? `<button class="btn" data-go="${next}">Next: ${esc(ROOMS[next].name)}</button>` : '<button class="btn" data-act="finale">Rehearse the full pitch</button>'}
+     <button class="btn ghost" data-go="${i}">Replay this room</button><button class="btn ghost" data-act="home">Back to the building</button></div>`;
+  talk(t);
+}
+
+/* ---------- finale: the whole pitch ---------- */
+function cloze(text, pi) {
+  return text.split(/\[\[|\]\]/).map((part, j) => {
+    if (j % 2 === 0) return esc(part);
+    const id = `${pi}-${j}`;
+    return R.hide && !R.rev.has(id)
+      ? `<button class="blank" data-k="${id}" aria-label="Hidden key words, tap to reveal">${'_'.repeat(Math.max(3, Math.min(part.length, 12)))}</button>`
+      : `<mark>${esc(part)}</mark>`;
+  }).join('');
+}
+function finale() {
+  stopTimer();
+  if (!R || !R.fin) R = { fin: true, hide: false, rev: new Set(), arm: false };
+  const t = R.hide
+    ? "Key words are hidden. Say each beat out loud, fill the blanks from memory, then tap a blank to check."
+    : "Here's your whole pitch, beat by beat. Read it aloud, then hide the key words and say it from memory.";
+  panel.innerHTML = `<div class="rhead"><button class="mini" data-act="home">Back to the building</button><h2>The whole pitch</h2></div>` + lumiRow(t) +
+    `<div class="row"><button class="btn" data-act="readall">Lumi reads the pitch</button><button class="btn ghost" data-act="cloze" aria-pressed="${R.hide}">${R.hide ? 'Show key words' : 'Hide key words'}</button></div>
+     <div class="script">${PITCH.map((p, i) => `<section><h3>${esc(p.beat)}</h3><p>${cloze(p.text, i)}</p></section>`).join('')}</div>
+     <div class="row"><button class="btn ghost" data-act="reset">${R.arm ? 'Tap again to switch all lights off' : 'Play again from the start'}</button></div>`;
+  cur = t;
+}
+
+/* ---------- events ---------- */
+panel.addEventListener('click', e => {
+  const b = e.target.closest('[data-act],[data-go],[data-opt],[data-chip],[data-k]');
+  if (!b || b.disabled) return;
+  if (b.dataset.go !== undefined) return enter(+b.dataset.go);
+  if (b.dataset.opt !== undefined) return choose(+b.dataset.opt);
+  if (b.dataset.chip !== undefined) return chip(+b.dataset.chip);
+  if (b.dataset.k !== undefined) { R.rev.add(b.dataset.k); return finale(); }
+  const a = b.dataset.act;
+  if (a === 'home') home();
+  else if (a === 'replay') say(cur);
+  else if (a === 'next') { if (R.line < ROOMS[R.room].teach.length - 1) { R.line++; teach(); } else startStage(); }
+  else if (a === 'prev') { R.line--; teach(); }
+  else if (a === 'nextq') nextQ();
+  else if (a === 'check') check();
+  else if (a === 'hint') { R.hint = true; render(); talk(stage().items[R.q[R.qi]].hint); }
+  else if (a === 'stagedone') stageDone();
+  else if (a === 'retry') startStage();
+  else if (a === 'finale') { R = null; finale(); talk(cur); }
+  else if (a === 'cloze') { R.hide = !R.hide; R.rev = new Set(); R.arm = false; finale(); }
+  else if (a === 'readall') { if (!S.voice) { S.voice = true; voiceLabel(); save(); } sayAll(PITCH.map(p => `${p.beat}. ${p.text.replace(/\[\[|\]\]/g, '')}`)); }
+  else if (a === 'reset') {
+    if (!R.arm) { R.arm = true; finale(); return; }
+    S.lit = [false, false, false, false, false]; save(); meter(); home(); talk(cur);
+  }
+});
+panel.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ans') { e.preventDefault(); check(); } });
+
+const svg = $('#school');
+svg.addEventListener('click', e => { const g = e.target.closest('[data-room]'); if (g) enter(+g.dataset.room); });
+svg.addEventListener('keydown', e => { const g = e.target.closest('[data-room]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); enter(+g.dataset.room); } });
+
+$('#voice').addEventListener('click', () => {
+  S.voice = !S.voice; save(); voiceLabel();
+  if (!S.voice) { try { speechSynthesis.cancel(); } catch (e) {} } else say(cur);
+});
+if (canSpeak) { try { speechSynthesis.onvoiceschanged = () => {}; speechSynthesis.getVoices(); } catch (e) {} }
+
+/* ---------- boot ---------- */
+function start(d) {
+  try { const l = JSON.parse(localStorage.getItem('sl-game') || 'null'); if (l && Array.isArray(l.lit)) S = { ...S, ...l }; } catch (e) {}
+  if (d && Array.isArray(d.lit)) S = { ...S, lit: d.lit, voice: d.voice !== false };
+  meter(); voiceLabel(); home();
+}
+window.claude?.hot?.snapshot?.(() => ({ lit: S.lit, voice: S.voice }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+<script>
+/* App install: only when the game is served from a website (not opened as a file, not inside another page). */
+(function () {
+  let top = false;
+  try { top = window.self === window.top; } catch (e) {}
+  if (!/^https?:$/.test(location.protocol) || !top || window.claude) return;
+  const add = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
+  add('manifest', 'manifest.webmanifest');
+  add('icon', 'icon-192.png');
+  add('apple-touch-icon', 'icon-192.png');
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+})();
+</script>
+</body>
+</html>
